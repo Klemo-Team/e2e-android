@@ -35,15 +35,22 @@ runs:
     - uses: actions/setup-node@v4
       with:
         node-version: 22
-        cache: yarn
-        cache-dependency-path: app/yarn.lock
 
     - uses: actions/setup-java@v4
       with:
         distribution: temurin
         java-version: 17
 
+    # node_modules tel quel d'un run à l'autre (même yarn.lock) : pas d'installation
+    - name: Cache node_modules
+      id: node-modules
+      uses: actions/cache@v4
+      with:
+        path: app/node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('app/yarn.lock', 'app/patches/**') }}
+
     - name: Dépendances
+      if: steps.node-modules.outputs.cache-hit != 'true'
       shell: bash
       working-directory: app
       run: |
