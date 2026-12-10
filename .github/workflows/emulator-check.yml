@@ -1,0 +1,38 @@
+# Diagnostic: l'émulateur Android démarre-t-il sur cette machine ? (quelques minutes, sans l'app)
+name: Diagnostic émulateur
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Accélération matérielle (KVM)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+          nproc; free -g; df -h /
+
+      - name: Émulateur et image
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install emulator "system-images;android-35;google_apis;x86_64" >/dev/null
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          echo no | avdmanager create avd -n Klemo_Maestro -k "system-images;android-35;google_apis;x86_64" -d pixel_7
+
+      - name: Démarrage
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd Klemo_Maestro -port 5584 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -accel on > emulator.log 2>&1 &
+          for i in $(seq 1 60); do
+            boot="$(adb -s emulator-5584 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')"
+            [ "$boot" = 1 ] && { echo "✓ démarré en $((i * 5)) s"; break; }
+            sleep 5
+          done
+          tail -40 emulator.log
+          [ "$boot" = 1 ]
