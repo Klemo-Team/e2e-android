@@ -28,6 +28,8 @@ permissions:
 
 env:
   MAESTRO_CLI_NO_ANALYTICS: '1'
+  # avdmanager et l'émulateur doivent chercher les appareils au même endroit (sinon « Unknown AVD name »)
+  ANDROID_AVD_HOME: /home/runner/.android/avd
   MAESTRO_DRIVER_STARTUP_TIMEOUT: '180000'
   # Parties en parallèle (maestro/ci/plan.py) : gratuites sur un dépôt public. Chacune crée son
   # compte de test au début (~10 min) : au-delà, on gagne peu
@@ -129,6 +131,7 @@ jobs:
           MAESTRO_SHARD_INDEX: ${{ matrix.shard }}
           MAESTRO_SHARD_TOTAL: ${{ env.SHARDS }}
         run: |
+          mkdir -p "$ANDROID_AVD_HOME"
           source maestro/ci/android-sdk.sh
           maestro/run android --env development
 

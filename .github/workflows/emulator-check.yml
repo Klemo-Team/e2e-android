@@ -4,6 +4,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+env:
+  # avdmanager et l'émulateur doivent chercher les appareils au même endroit (sinon « Unknown AVD name »)
+  ANDROID_AVD_HOME: /home/runner/.android/avd
 jobs:
   boot:
     runs-on: ubuntu-latest
@@ -23,6 +26,7 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager --install emulator "system-images;android-35;google_apis;x86_64" >/dev/null
           "$ANDROID_HOME/emulator/emulator" -accel-check
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | avdmanager create avd -n Klemo_Maestro -k "system-images;android-35;google_apis;x86_64" -d pixel_7
 
       - name: Démarrage
