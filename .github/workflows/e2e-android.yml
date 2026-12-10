@@ -148,5 +148,6 @@ jobs:
           name: maestro-reports-${{ matrix.shard }}
           path: |
             app/maestro/reports/
+            !app/maestro/reports/latest
             ${{ runner.temp }}/emulator.log
           retention-days: 14
