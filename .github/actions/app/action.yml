@@ -1,0 +1,58 @@
+name: App Klemo
+description: >
+  Récupère le code de l'app sur GitLab au commit demandé (dans ./app), installe ses dépendances et
+  les variables EAS de l'environnement development. Le code ne passe jamais par ce dépôt.
+inputs:
+  ref:
+    description: Commit (ou branche) GitLab
+    required: true
+  gitlab-user:
+    required: true
+  gitlab-token:
+    required: true
+  expo-token:
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Code de l'app (GitLab)
+      shell: bash
+      env:
+        REF: ${{ inputs.ref }}
+        GITLAB_USER: ${{ inputs.gitlab-user }}
+        GITLAB_TOKEN: ${{ inputs.gitlab-token }}
+      run: |
+        [[ "$REF" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo "ref invalide : $REF"; exit 1; }
+        git init -q app
+        cd app
+        git remote add origin "https://${GITLAB_USER}:${GITLAB_TOKEN}@gitlab.com/patrimonial-garance/app/frontend.git"
+        # Un commit précis, sinon une branche
+        git fetch -q --depth 1 origin "$REF" || git fetch -q --depth 200 origin v3
+        git checkout -q FETCH_HEAD 2>/dev/null || git checkout -q "$REF"
+        git remote remove origin
+        echo "commit testé : $(git rev-parse HEAD)"
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: yarn
+        cache-dependency-path: app/yarn.lock
+
+    - uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 17
+
+    - name: Dépendances
+      shell: bash
+      working-directory: app
+      run: |
+        npm install --global --force yarn@1.22.22 >/dev/null
+        yarn install --frozen-lockfile --network-timeout 600000
+
+    - name: Variables EAS (development)
+      shell: bash
+      working-directory: app
+      env:
+        EXPO_TOKEN: ${{ inputs.expo-token }}
+      run: npx --yes eas-cli env:pull --environment development --non-interactive >/dev/null
