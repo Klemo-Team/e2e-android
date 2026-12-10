@@ -133,11 +133,20 @@ jobs:
         run: |
           mkdir -p "$ANDROID_AVD_HOME"
           source maestro/ci/android-sdk.sh
+          # L'émulateur démarré ici avec les réglages validés par « Diagnostic émulateur » (rendu
+          # logiciel, KVM) ; maestro/run réutilise celui qui tourne sur le port 5584 et attend la fin
+          # de son démarrage
+          echo no | avdmanager create avd -n Klemo_Maestro -k "system-images;android-35;google_apis;x86_64" -d pixel_7 >/dev/null
+          emulator -avd Klemo_Maestro -port 5584 -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -accel on > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          until adb devices | grep -q '^emulator-5584'; do sleep 2; done
           maestro/run android --env development
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: maestro-reports-${{ matrix.shard }}
-          path: app/maestro/reports/
+          path: |
+            app/maestro/reports/
+            ${{ runner.temp }}/emulator.log
           retention-days: 14
