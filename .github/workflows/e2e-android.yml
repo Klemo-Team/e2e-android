@@ -17,7 +17,7 @@ on:
       ref:
         description: Commit ou branche du frontend GitLab
         required: true
-        default: v3
+        default: dev
       request_id:
         description: Identifiant du pipeline GitLab qui lance le run
         required: false
