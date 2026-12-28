@@ -27,7 +27,7 @@ runs:
         cd app
         git remote add origin "https://${GITLAB_USER}:${GITLAB_TOKEN}@gitlab.com/patrimonial-garance/app/frontend.git"
         # Un commit précis, sinon une branche
-        git fetch -q --depth 1 origin "$REF" || git fetch -q --depth 200 origin v3
+        git fetch -q --depth 1 origin "$REF" || git fetch -q --depth 200 origin dev
         git checkout -q FETCH_HEAD 2>/dev/null || git checkout -q "$REF"
         git remote remove origin
         echo "commit testé : $(git rev-parse HEAD)"
